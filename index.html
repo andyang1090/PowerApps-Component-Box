@@ -408,6 +408,119 @@
     header { padding: 16px; }
     .detail { padding: 10px; }
   }
+  /* Desktop: records on the left, create form on the right. The window stays fixed; only the table scrolls. */
+  @media (min-width: 1100px) {
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    header { flex: 0 0 auto; }
+    .header-inner { max-width: none; }
+    main {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-width: none;
+      width: 100%;
+      display: flex;
+      flex-direction: row;
+      align-items: stretch;
+      gap: 16px;
+      padding: 16px 20px;
+      overflow: hidden;
+    }
+    main > .panel {
+      margin-bottom: 0;
+      min-height: 0;
+    }
+    .composer {
+      order: 1;
+      flex: 0 0 380px;
+      width: 380px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (max-width: 1500px) {
+      .composer { flex-basis: 320px; width: 320px; }
+    }
+    .composer .row {
+      flex: 1 1 auto;
+      min-height: 0;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 12px;
+      overflow: hidden;
+    }
+    .composer .grow {
+      flex: 0 1 auto;
+      min-width: 0;
+      min-height: 0;
+    }
+    .composer .grow:first-child {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .composer #yamlInput {
+      flex: 1 1 auto;
+      min-height: 72px;
+      resize: none;
+    }
+    .composer #note {
+      flex: 0 0 auto;
+      min-height: 52px;
+      max-height: 72px;
+      resize: none;
+    }
+    .composer .preview {
+      min-height: 88px;
+      max-height: 120px;
+    }
+    .composer .preview img { max-height: 96px; }
+    .composer .actions { flex: 0 0 auto; }
+    .library {
+      order: 0;
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .library .toolbar {
+      flex: 0 0 auto;
+      margin-bottom: 12px;
+    }
+    .library .list {
+      flex: 1 1 auto;
+      min-height: 0;
+      min-width: 0;
+      margin: 0;
+      padding: 0;
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .library table.records {
+      width: max-content;
+      min-width: 100%;
+    }
+    .library table.records th:last-child,
+    .library table.records td:last-child {
+      width: 1%;
+      white-space: nowrap;
+    }
+    .library td.name-cell { max-width: 200px; overflow-wrap: anywhere; }
+    .library .snippet { max-width: 200px; }
+    .library .note-snippet { max-width: 180px; }
+    .library table.records th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; animation: none !important; }
   }
@@ -424,7 +537,7 @@
 </div>
 </header>
 <main>
-  <section class="panel">
+  <section class="panel composer">
     <div class="row">
       <div class="grow">
         <label for="name">Name（名称）</label>
@@ -453,7 +566,7 @@
     </div>
   </section>
 
-  <section class="panel">
+  <section class="panel library">
     <div class="toolbar">
       <input id="search" type="search" placeholder="搜索 Name、YAML 或 Note">
       <button id="exportBtn" class="secondary" type="button">导出备份</button>
