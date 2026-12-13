@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power Apps 组件库</title>
+<style>
+  :root {
+    --bg: #f4f6f8;
+    --card: #ffffff;
+    --line: #d9dee5;
+    --text: #1c2430;
+    --muted: #5c6773;
+    --accent: #1f4e79;
+    --accent-2: #163a5c;
+    --danger: #a33b32;
+    --ok: #1d6b45;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: var(--accent);
+    color: #fff;
+    padding: 16px 22px;
+  }
+  header h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  header p { margin: 6px 0 0; font-size: 13px; opacity: .9; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .grow { flex: 1 1 420px; min-width: 280px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type="text"], textarea, input[type="search"] {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font: inherit;
+    color: var(--text);
+    background: #fff;
+  }
+  textarea {
+    min-height: 180px;
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.45;
+    white-space: pre;
+    tab-size: 4;
+  }
+  textarea#note { min-height: 90px; font-family: inherit; font-size: 14px; white-space: pre-wrap; margin-top: 0; }
+  textarea#yamlInput { min-height: 220px; }
+  .field-gap { margin-top: 10px; }
+  .preview {
+    min-height: 180px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background:
+      linear-gradient(45deg, #f0f2f5 25%, transparent 25%),
+      linear-gradient(-45deg, #f0f2f5 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f0f2f5 75%),
+      linear-gradient(-45deg, transparent 75%, #f0f2f5 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow: auto;
+    outline: none;
+  }
+  .preview.dragover { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(31,78,121,.2); }
+  .preview:focus { border-color: var(--accent); }
+  .preview img { max-width: 100%; max-height: 260px; }
+  .preview .empty, .thumb .empty { color: var(--muted); font-size: 13px; text-align: center; }
+  .img-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .img-actions button { padding: 6px 10px; font-size: 13px; }
+  .img-info { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  button {
+    border: 0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font: inherit;
+    cursor: pointer;
+    background: var(--accent);
+    color: #fff;
+  }
+  button:hover { background: var(--accent-2); }
+  button.secondary { background: #e8eef4; color: var(--text); }
+  button.secondary:hover { background: #d9e3ed; }
+  button.danger { background: #f8e8e6; color: var(--danger); }
+  button.danger:hover { background: #f0d4d1; }
+  .status { font-size: 13px; color: var(--muted); }
+  .status.ok { color: var(--ok); }
+  .status.err { color: var(--danger); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .toolbar input[type="search"] { max-width: 320px; }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .list { overflow-x: auto; }
+  table.records { width: 100%; border-collapse: collapse; }
+  table.records th, table.records td {
+    border-bottom: 1px solid var(--line);
+    padding: 10px 8px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  table.records th { font-size: 13px; color: var(--muted); font-weight: 650; }
+  table.records tbody tr { cursor: pointer; }
+  table.records tbody tr:hover { background: #f4f7fb; }
+  .code-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .code-cell button { flex: 0 0 auto; padding: 6px 10px; font-size: 13px; }
+  .snippet {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .note-snippet {
+    display: block;
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .name-cell { font-weight: 650; min-width: 110px; }
+  .time { color: var(--muted); font-size: 12px; font-weight: 400; }
+  .muted { color: var(--muted); }
+  .thumb {
+    width: 96px;
+    height: 64px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fafbfc;
+    overflow: hidden;
+  }
+  .thumb img { max-height: 62px; max-width: 94px; object-fit: contain; }
+  .detail {
+    position: fixed;
+    inset: 0;
+    background: rgba(16, 24, 32, .45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 20;
+  }
+  .detail.open { display: flex; }
+  .detail-card {
+    background: #fff;
+    border-radius: 12px;
+    width: min(1040px, 100%);
+    max-height: 90vh;
+    overflow: auto;
+    padding: 16px;
+  }
+  .detail-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .detail-head h2 { margin: 0; font-size: 16px; }
+  .detail-head .head-actions { display: flex; gap: 8px; }
+  .detail .preview { min-height: 160px; margin-bottom: 12px; }
+  .detail .preview img { max-height: 300px; }
+  .detail pre { max-height: 420px; }
+  .block { margin-bottom: 12px; }
+  .block h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .block h3 button { padding: 6px 10px; font-size: 13px; }
+  pre {
+    margin: 0;
+    max-height: 180px;
+    overflow: auto;
+    background: #f7f8fa;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: pre;
+    tab-size: 4;
+  }
+  pre.note { white-space: pre-wrap; word-break: break-word; font-family: inherit; font-size: 14px; max-height: 240px; }
+  .empty-list { color: var(--muted); padding: 18px 4px; }
+  .lightbox {
+    position: fixed; inset: 0; background: rgba(0,0,0,.8); display: none;
+    align-items: center; justify-content: center; z-index: 30; cursor: zoom-out; padding: 12px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; }
+  @media (max-width: 760px) {
+    .grow { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Power Apps 组件库</h1>
+  <p>保存你的 Power Apps 组件 YAML。每条记录包含：Name、YAML、Note、IMG（截图）。YAML 原样保存，随时可以一键复制。数据保存在本浏览器中，可用「导出备份」迁移。</p>
+</header>
+<main>
+  <section class="panel">
+    <div class="row">
+      <div class="grow">
+        <label for="name">Name（名称）</label>
+        <input id="name" type="text" placeholder="例如：Header 组件">
+        <label for="yamlInput" class="field-gap">YAML（粘贴 YAML 代码，原样保存）</label>
+        <textarea id="yamlInput" spellcheck="false" placeholder="把组件的 YAML 代码粘贴到这里"></textarea>
+        <label for="note" class="field-gap">Note（备注，可选，可多行）</label>
+        <textarea id="note" placeholder="例如：用途、修改记录、注意事项"></textarea>
+      </div>
+      <div class="grow">
+        <label>IMG（截图，可选）</label>
+        <div class="preview" id="imgPreview" tabindex="0"><span class="empty">选择图片文件、拖入图片，或在此页面按 Ctrl+V 粘贴截图</span></div>
+        <div class="img-actions">
+          <button id="pickImgBtn" class="secondary" type="button">选择图片</button>
+          <button id="pasteImgBtn" class="secondary" type="button">从剪贴板粘贴</button>
+          <button id="removeImgBtn" class="danger" type="button">移除截图</button>
+          <input id="imgFile" type="file" accept="image/*" hidden>
+          <span id="imgInfo" class="img-info"></span>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="saveBtn" type="button">保存</button>
+      <button id="clearBtn" class="secondary" type="button">清空输入</button>
+      <span id="status" class="status"></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="搜索 Name、YAML 或 Note">
+      <button id="exportBtn" class="secondary" type="button">导出备份</button>
+      <button id="importBtn" class="secondary" type="button">导入备份</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<div class="detail" id="detail" hidden>
+  <div class="detail-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="detail-head">
+      <h2 id="detailTitle">详情</h2>
+      <div class="head-actions">
+        <button type="button" class="danger" id="detailDelete">删除</button>
+        <button type="button" class="secondary" id="detailClose">关闭</button>
+      </div>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox"><img id="lightboxImg" alt="截图原图"></div>
+
+<script>
+(function () {
+  var DB_NAME = "powerapps-component-library";
+  var STORE = "records";
+  var records = [];
+  var pendingImg = "";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var nameInput = $("name");
+  var yamlInput = $("yamlInput");
+  var noteInput = $("note");
+  var imgPreview = $("imgPreview");
+  var imgInfo = $("imgInfo");
+  var statusEl = $("status");
+  var listEl = $("list");
+  var searchEl = $("search");
+  var countEl = $("count");
+  var detail = $("detail");
+  var detailTitle = $("detailTitle");
+  var detailBody = $("detailBody");
+  var detailDelete = $("detailDelete");
+  var lightbox = $("lightbox");
+  var currentDetailId = null;
+
+  function setStatus(text, kind) {
+    statusEl.textContent = text || "";
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  /* ---------- IndexedDB ---------- */
+  var dbPromise = null;
+  function openDb() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function (resolve, reject) {
+      if (!window.indexedDB) { reject(new Error("IndexedDB 不可用")); return; }
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error || new Error("打开数据库失败")); };
+    });
+    return dbPromise;
+  }
+
+  function dbGetAll() {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, "readonly");
+        var req = tx.objectStore(STORE).getAll();
+        req.onsuccess = function () { resolve(req.result || []); };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+
+  function dbPut(record) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).put(record);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function dbPutMany(list) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, "readwrite");
+        var store = tx.objectStore(STORE);
+        list.forEach(function (r) { store.put(r); });
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+        tx.onabort = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function dbDelete(id) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE, "readwrite");
+        tx.objectStore(STORE).delete(id);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function sortRecords(list) {
+    return list.slice().sort(function (a, b) {
+      return String(b.savedAt || "").localeCompare(String(a.savedAt || ""));
+    });
+  }
+
+  function reloadRecords() {
+    return dbGetAll().then(function (list) {
+      records = sortRecords(list);
+      renderList();
+    });
+  }
+
+  /* ---------- helpers ---------- */
+  function newId() {
+    return String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+  }
+
+  function formatTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    var parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(d);
+    var map = {};
+    parts.forEach(function (x) { map[x.type] = x.value; });
+    return map.year + "-" + map.month + "-" + map.day + " " + map.hour + ":" + map.minute;
+  }
+
+  function dataUrlSize(url) {
+    if (!url) return 0;
+    var i = url.indexOf(",");
+    var b64 = i >= 0 ? url.slice(i + 1) : url;
+    var pad = b64.slice(-2) === "==" ? 2 : b64.slice(-1) === "=" ? 1 : 0;
+    return Math.max(0, Math.floor(b64.length * 3 / 4) - pad);
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1024 / 1024).toFixed(2) + " MB";
+  }
+
+  function isImageDataUrl(s) {
+    return typeof s === "string" && /^data:image\/[a-z0-9.+-]+[;,]/i.test(s);
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+    return ok;
+  }
+
+  function flashButton(btn) {
+    var old = btn.textContent;
+    btn.textContent = "已复制";
+    setTimeout(function () { btn.textContent = old; }, 1200);
+  }
+
+  function copyText(text, btn) {
+    text = String(text == null ? "" : text);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { flashButton(btn); }).catch(function () {
+        if (fallbackCopy(text)) flashButton(btn); else alert("复制失败，请打开详情后手动全选复制。");
+      });
+    } else if (fallbackCopy(text)) {
+      flashButton(btn);
+    } else {
+      alert("复制失败，请打开详情后手动全选复制。");
+    }
+  }
+
+  /* ---------- image input ---------- */
+  function renderImgPreview() {
+    imgPreview.textContent = "";
+    if (!pendingImg) {
+      var empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "选择图片文件、拖入图片，或在此页面按 Ctrl+V 粘贴截图";
+      imgPreview.appendChild(empty);
+      imgInfo.textContent = "";
+      return;
+    }
+    var img = document.createElement("img");
+    img.alt = "截图预览";
+    img.onload = function () {
+      imgInfo.textContent = img.naturalWidth + "×" + img.naturalHeight + "，" + formatSize(dataUrlSize(pendingImg));
+    };
+    img.src = pendingImg;
+    imgPreview.appendChild(img);
+  }
+
+  function setImageFromBlob(blob) {
+    if (!blob || !/^image\//.test(blob.type || "")) {
+      setStatus("这不是图片文件。", "err");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      pendingImg = String(reader.result || "");
+      renderImgPreview();
+      setStatus("已添加截图。", "ok");
+    };
+    reader.onerror = function () { setStatus("读取图片失败。", "err"); };
+    reader.readAsDataURL(blob);
+  }
+
+  function imageFromClipboardData(dt) {
+    if (!dt) return null;
+    var items = dt.items || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].kind === "file" && /^image\//.test(items[i].type)) {
+        var f = items[i].getAsFile();
+        if (f) return f;
+      }
+    }
+    var files = dt.files || [];
+    for (var j = 0; j < files.length; j++) {
+      if (/^image\//.test(files[j].type)) return files[j];
+    }
+    return null;
+  }
+
+  document.addEventListener("paste", function (e) {
+    var file = imageFromClipboardData(e.clipboardData);
+    if (!file) return;
+    e.preventDefault();
+    setImageFromBlob(file);
+  });
+
+  ["dragenter", "dragover"].forEach(function (ev) {
+    imgPreview.addEventListener(ev, function (e) { e.preventDefault(); imgPreview.classList.add("dragover"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    imgPreview.addEventListener(ev, function (e) { e.preventDefault(); imgPreview.classList.remove("dragover"); });
+  });
+  imgPreview.addEventListener("drop", function (e) {
+    var file = imageFromClipboardData(e.dataTransfer);
+    if (file) setImageFromBlob(file); else setStatus("拖入的不是图片。", "err");
+  });
+
+  $("pickImgBtn").addEventListener("click", function () { $("imgFile").click(); });
+  $("imgFile").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (file) setImageFromBlob(file);
+  });
+  $("removeImgBtn").addEventListener("click", function () {
+    pendingImg = "";
+    renderImgPreview();
+  });
+  $("pasteImgBtn").addEventListener("click", function () {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      navigator.clipboard.read().then(function (items) {
+        for (var i = 0; i < items.length; i++) {
+          var types = items[i].types || [];
+          for (var t = 0; t < types.length; t++) {
+            if (/^image\//.test(types[t])) {
+              return items[i].getType(types[t]).then(function (blob) { setImageFromBlob(blob); });
+            }
+          }
+        }
+        setStatus("剪贴板里没有图片。可以先截图，再按 Ctrl+V。", "err");
+      }).catch(function () {
+        setStatus("无法直接读取剪贴板，请先截图，然后按 Ctrl+V 粘贴。", "err");
+      });
+    } else {
+      setStatus("请先截图，然后按 Ctrl+V 粘贴。", "");
+    }
+  });
+
+  /* ---------- save ---------- */
+  function clearForm() {
+    nameInput.value = "";
+    yamlInput.value = "";
+    noteInput.value = "";
+    pendingImg = "";
+    renderImgPreview();
+  }
+
+  $("saveBtn").addEventListener("click", function () {
+    var name = nameInput.value.trim();
+    var yaml = yamlInput.value; // 原样保存，不做任何处理
+    if (!name && !yaml.trim()) {
+      setStatus("请至少填写 Name 或 YAML。", "err");
+      return;
+    }
+    var record = {
+      id: newId(),
+      name: name,
+      yaml: yaml,
+      note: noteInput.value,
+      img: pendingImg || "",
+      savedAt: new Date().toISOString()
+    };
+    dbPut(record).then(function () {
+      clearForm();
+      setStatus("已保存。", "ok");
+      return reloadRecords();
+    }).catch(function (e) {
+      setStatus("保存失败：" + (e && e.name === "QuotaExceededError" ? "浏览器存储空间不足。" : "浏览器本地存储可能被禁用。"), "err");
+    });
+  });
+
+  $("clearBtn").addEventListener("click", function () {
+    clearForm();
+    setStatus("");
+  });
+
+  /* ---------- list ---------- */
+  function snippet(code) {
+    var one = String(code || "").replace(/\s+/g, " ").trim();
+    return one.length > 48 ? one.slice(0, 48) + "…" : one;
+  }
+
+  function makeThumb(img, alt) {
+    var thumb = document.createElement("div");
+    thumb.className = "thumb";
+    if (img) {
+      var el = document.createElement("img");
+      el.alt = alt || "截图";
+      el.src = img;
+      thumb.appendChild(el);
+    } else {
+      var empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "无截图";
+      thumb.appendChild(empty);
+    }
+    return thumb;
+  }
+
+  function deleteRecord(r, after) {
+    if (!confirm("删除「" + (r.name || "未命名") + "」？删除后无法恢复。")) return;
+    dbDelete(r.id).then(function () {
+      if (after) after();
+      setStatus("已删除。", "ok");
+      return reloadRecords();
+    }).catch(function () { setStatus("删除失败。", "err"); });
+  }
+
+  function renderList() {
+    var q = searchEl.value.trim().toLowerCase();
+    var shown = records.filter(function (r) {
+      if (!q) return true;
+      return [r.name, r.yaml, r.note].map(function (x) { return String(x || ""); }).join("\n").toLowerCase().indexOf(q) >= 0;
+    });
+    countEl.textContent = "共 " + records.length + " 条" + (q ? "，显示 " + shown.length + " 条" : "");
+    listEl.textContent = "";
+    if (!shown.length) {
+      var empty = document.createElement("div");
+      empty.className = "empty-list";
+      empty.textContent = records.length ? "没有符合搜索的记录" : "还没有保存的组件";
+      listEl.appendChild(empty);
+      return;
+    }
+    var table = document.createElement("table");
+    table.className = "records";
+    var thead = document.createElement("thead");
+    var hr = document.createElement("tr");
+    ["IMG", "Name", "YAML", "Note", ""].forEach(function (label) {
+      var th = document.createElement("th");
+      th.textContent = label;
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    var tbody = document.createElement("tbody");
+    shown.forEach(function (r) {
+      var tr = document.createElement("tr");
+      tr.dataset.id = r.id;
+      tr.tabIndex = 0;
+      tr.addEventListener("click", function () { openDetail(r); });
+      tr.addEventListener("keydown", function (e) {
+        if (e.target !== tr) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(r); }
+      });
+
+      var tdImg = document.createElement("td");
+      tdImg.appendChild(makeThumb(r.img, r.name));
+
+      var tdName = document.createElement("td");
+      tdName.className = "name-cell";
+      tdName.textContent = r.name || "未命名";
+      var t = document.createElement("div");
+      t.className = "time";
+      t.textContent = formatTime(r.savedAt);
+      tdName.appendChild(t);
+
+      var tdYaml = document.createElement("td");
+      var wrap = document.createElement("div");
+      wrap.className = "code-cell";
+      var sn = document.createElement("span");
+      sn.className = "snippet";
+      sn.textContent = snippet(r.yaml) || "（空）";
+      sn.title = "点击查看完整 YAML";
+      var copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "secondary copy-yaml";
+      copy.textContent = "复制";
+      copy.title = "复制完整 YAML";
+      copy.addEventListener("click", function (e) {
+        e.stopPropagation();
+        copyText(r.yaml, copy);
+      });
+      wrap.appendChild(sn);
+      wrap.appendChild(copy);
+      tdYaml.appendChild(wrap);
+
+      var tdNote = document.createElement("td");
+      var ns = document.createElement("span");
+      ns.className = "note-snippet" + (r.note ? "" : " muted");
+      ns.textContent = r.note ? String(r.note).replace(/\s+/g, " ").trim() : "—";
+      ns.title = r.note || "";
+      tdNote.appendChild(ns);
+
+      var tdOps = document.createElement("td");
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "danger delete-record";
+      del.textContent = "删除";
+      del.addEventListener("click", function (e) {
+        e.stopPropagation();
+        deleteRecord(r);
+      });
+      tdOps.appendChild(del);
+
+      tr.appendChild(tdImg);
+      tr.appendChild(tdName);
+      tr.appendChild(tdYaml);
+      tr.appendChild(tdNote);
+      tr.appendChild(tdOps);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    listEl.appendChild(table);
+  }
+
+  searchEl.addEventListener("input", renderList);
+
+  /* ---------- detail ---------- */
+  function block(label, contentEl, copyValue, copyLabel) {
+    var box = document.createElement("div");
+    box.className = "block";
+    var h = document.createElement("h3");
+    var span = document.createElement("span");
+    span.textContent = label;
+    h.appendChild(span);
+    if (copyValue !== undefined) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "secondary " + (copyLabel || "copy");
+      btn.textContent = "复制";
+      btn.addEventListener("click", function () { copyText(copyValue, btn); });
+      h.appendChild(btn);
+    }
+    box.appendChild(h);
+    box.appendChild(contentEl);
+    return box;
+  }
+
+  function openDetail(r) {
+    currentDetailId = r.id;
+    detailTitle.textContent = r.name || "未命名";
+    detailBody.textContent = "";
+
+    var imgLabel = document.createElement("label");
+    imgLabel.textContent = "IMG（截图）" + (r.img ? "　点击图片可查看原图" : "");
+    var prev = document.createElement("div");
+    prev.className = "preview";
+    prev.id = "detailImg";
+    if (r.img) {
+      var img = document.createElement("img");
+      img.alt = "截图";
+      img.src = r.img;
+      img.style.cursor = "zoom-in";
+      img.addEventListener("click", function () {
+        $("lightboxImg").src = r.img;
+        lightbox.classList.add("open");
+      });
+      prev.appendChild(img);
+    } else {
+      var empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "无截图";
+      prev.appendChild(empty);
+    }
+    detailBody.appendChild(imgLabel);
+    detailBody.appendChild(prev);
+
+    var meta = document.createElement("div");
+    meta.className = "time";
+    meta.style.marginBottom = "12px";
+    meta.textContent = "保存时间：" + formatTime(r.savedAt) + (r.img ? "　截图大小：" + formatSize(dataUrlSize(r.img)) : "");
+    detailBody.appendChild(meta);
+
+    var pre = document.createElement("pre");
+    pre.id = "detailYaml";
+    pre.textContent = r.yaml || "";
+    detailBody.appendChild(block("YAML", pre, r.yaml || "", "copy-yaml-detail"));
+
+    var note = document.createElement("pre");
+    note.className = "note";
+    note.id = "detailNote";
+    if (r.note) note.textContent = r.note; else { note.textContent = "（无备注）"; note.classList.add("muted"); }
+    detailBody.appendChild(block("Note", note));
+
+    detail.hidden = false;
+    detail.classList.add("open");
+  }
+
+  function closeDetail() {
+    detail.classList.remove("open");
+    detail.hidden = true;
+    currentDetailId = null;
+  }
+
+  $("detailClose").addEventListener("click", closeDetail);
+  detail.addEventListener("click", function (e) { if (e.target === detail) closeDetail(); });
+  detailDelete.addEventListener("click", function () {
+    var r = records.filter(function (x) { return x.id === currentDetailId; })[0];
+    if (r) deleteRecord(r, closeDetail);
+  });
+  lightbox.addEventListener("click", function () { lightbox.classList.remove("open"); $("lightboxImg").src = ""; });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (lightbox.classList.contains("open")) { lightbox.classList.remove("open"); return; }
+    closeDetail();
+  });
+
+  /* ---------- export / import ---------- */
+  $("exportBtn").addEventListener("click", function () {
+    dbGetAll().then(function (list) {
+      var data = {
+        app: "powerapps-component-library",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        records: sortRecords(list)
+      };
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      var a = document.createElement("a");
+      var d = new Date();
+      a.href = URL.createObjectURL(blob);
+      a.download = "powerapps-component-library-" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      setStatus("已导出 " + list.length + " 条（含截图）。", "ok");
+    }).catch(function () { setStatus("导出失败。", "err"); });
+  });
+
+  $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+
+  $("importFile").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var data = JSON.parse(String(reader.result || ""));
+        var list = Array.isArray(data) ? data : (data && Array.isArray(data.records) ? data.records : null);
+        if (!list) throw new Error("bad");
+        var cleaned = list.filter(function (r) {
+          return r && (typeof r.yaml === "string" || typeof r.name === "string");
+        }).map(function (r) {
+          return {
+            id: typeof r.id === "string" && r.id ? r.id : newId(),
+            name: typeof r.name === "string" ? r.name : "",
+            yaml: typeof r.yaml === "string" ? r.yaml : "",
+            note: typeof r.note === "string" ? r.note : "",
+            img: isImageDataUrl(r.img) ? r.img : "",
+            savedAt: typeof r.savedAt === "string" && r.savedAt ? r.savedAt : new Date().toISOString()
+          };
+        });
+        dbGetAll().then(function (existing) {
+          var ids = {};
+          existing.forEach(function (r) { ids[r.id] = true; });
+          var toAdd = cleaned.filter(function (r) { return !ids[r.id]; });
+          return dbPutMany(toAdd).then(function () {
+            return reloadRecords();
+          }).then(function () {
+            setStatus("已导入 " + toAdd.length + " 条" + (cleaned.length > toAdd.length ? "，跳过 " + (cleaned.length - toAdd.length) + " 条已存在的记录" : "") + "。", "ok");
+          });
+        }).catch(function () { setStatus("导入失败，写入本地存储出错。", "err"); });
+      } catch (e) {
+        setStatus("导入失败，请选择本工具导出的备份文件。", "err");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- init ---------- */
+  renderImgPreview();
+  reloadRecords().catch(function () {
+    setStatus("无法打开浏览器本地数据库（IndexedDB），数据可能无法保存。请检查浏览器是否禁用了本地存储。", "err");
+  });
+  if (navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
