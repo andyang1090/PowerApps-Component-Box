@@ -390,6 +390,16 @@
   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 4px; }
   .fields pre { max-height: 300px; white-space: pre-wrap; word-break: break-all; }
   td .thumb + .time { margin-top: 6px; font-weight: 600; color: var(--text-2); max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-ops { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+  .row-ops button { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+  .detail-edit label { margin-top: 12px; }
+  .detail-edit label:first-child { margin-top: 0; }
+  .detail-edit textarea#editYaml { min-height: 170px; }
+  .detail-edit textarea#editNote { min-height: 80px; font-family: inherit; font-size: 14px; background: #fff; }
+  .detail-edit .preview { min-height: 110px; margin-top: 0; }
+  .detail-edit .preview img { max-height: 150px; }
+  .edit-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .edit-hint { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
   @media (max-width: 760px) {
     .grow { min-width: 0; }
     .fields { grid-template-columns: 1fr; }
@@ -456,11 +466,13 @@
 </main>
 
 <input id="detailImgFile" type="file" accept="image/*" hidden>
+<input id="editImgFile" type="file" accept="image/*" hidden>
 <div class="detail" id="detail" hidden>
   <div class="detail-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="detail-head">
       <h2 id="detailTitle">详情</h2>
       <div class="head-actions">
+        <button type="button" id="detailEdit">编辑</button>
         <button type="button" class="danger" id="detailDelete">删除</button>
         <button type="button" class="secondary" id="detailClose">关闭</button>
       </div>
@@ -494,6 +506,9 @@
   var detailDelete = $("detailDelete");
   var lightbox = $("lightbox");
   var currentDetailId = null;
+  var detailEditing = false;
+  var editImg = "";
+  var detailEditBtn = $("detailEdit");
 
   function setStatus(text, kind) {
     statusEl.textContent = text || "";
@@ -696,7 +711,9 @@
     var file = imageFromClipboardData(e.clipboardData);
     if (!file) return;
     e.preventDefault();
-    if (detail.classList.contains("open") && currentDetailId) setDetailImageFromBlob(file);
+    if (detail.classList.contains("open") && currentDetailId) {
+      if (detailEditing) setEditImageFromBlob(file); else setDetailImageFromBlob(file);
+    }
     else setImageFromBlob(file);
   });
 
@@ -887,6 +904,18 @@
       tdNote.appendChild(ns);
 
       var tdOps = document.createElement("td");
+      var ops = document.createElement("div");
+      ops.className = "row-ops";
+      var editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "secondary edit-record";
+      editBtn.textContent = "编辑";
+      editBtn.title = "修改这条记录的 Name、YAML、Note 和截图";
+      editBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        openDetail(r, true);
+      });
+      ops.appendChild(editBtn);
       var del = document.createElement("button");
       del.type = "button";
       del.className = "danger delete-record";
@@ -895,7 +924,8 @@
         e.stopPropagation();
         deleteRecord(r);
       });
-      tdOps.appendChild(del);
+      ops.appendChild(del);
+      tdOps.appendChild(ops);
 
       tr.appendChild(tdImg);
       tr.appendChild(tdName);
@@ -989,8 +1019,14 @@
     return box;
   }
 
-  function openDetail(r) {
+  function openDetail(r, startEdit) {
     currentDetailId = r.id;
+    if (startEdit) {
+      openEdit(r);
+      return;
+    }
+    detailEditing = false;
+    syncDetailHead();
     detailTitle.textContent = r.name || "未命名";
     detailBody.textContent = "";
 
@@ -1073,7 +1109,239 @@
     detail.classList.add("open");
   }
 
+  function syncDetailHead() {
+    detailEditBtn.style.display = detailEditing ? "none" : "";
+    detailDelete.style.display = detailEditing ? "none" : "";
+  }
+
+  function renderEditImg(prev) {
+    prev.textContent = "";
+    prev.tabIndex = 0;
+    if (editImg) {
+      var img = document.createElement("img");
+      img.alt = "截图";
+      img.src = editImg;
+      prev.appendChild(img);
+    } else {
+      var empty = document.createElement("span");
+      empty.className = "empty";
+      empty.textContent = "无截图。可选择图片、拖入图片，或在此对话框按 Ctrl+V 粘贴截图";
+      prev.appendChild(empty);
+    }
+  }
+
+  function setEditImgStatus(text) {
+    var el = $("editImgStatus");
+    if (el) el.textContent = text || "";
+  }
+
+  function refreshEditImg() {
+    var prev = $("editImg");
+    if (prev) renderEditImg(prev);
+  }
+
+  function setEditImageFromBlob(blob) {
+    if (!blob || !/^image\//.test(blob.type || "")) {
+      setEditImgStatus("这不是图片文件。");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      editImg = String(reader.result || "");
+      refreshEditImg();
+      setEditImgStatus("已选择新截图，点击「保存修改」后生效。");
+    };
+    reader.onerror = function () { setEditImgStatus("读取图片失败。"); };
+    reader.readAsDataURL(blob);
+  }
+
+  function pasteEditImage() {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      navigator.clipboard.read().then(function (items) {
+        for (var i = 0; i < items.length; i++) {
+          var types = items[i].types || [];
+          for (var k = 0; k < types.length; k++) {
+            if (/^image\//.test(types[k])) {
+              return items[i].getType(types[k]).then(function (blob) { setEditImageFromBlob(blob); });
+            }
+          }
+        }
+        setEditImgStatus("剪贴板里没有图片。可以先截图，再按 Ctrl+V。");
+      }).catch(function () {
+        setEditImgStatus("无法直接读取剪贴板，请先截图，然后按 Ctrl+V 粘贴。");
+      });
+    } else {
+      setEditImgStatus("请先截图，然后按 Ctrl+V 粘贴。");
+    }
+  }
+
+  function openEdit(r) {
+    currentDetailId = r.id;
+    detailEditing = true;
+    editImg = r.img || "";
+    syncDetailHead();
+    detailTitle.textContent = "编辑：" + (r.name || "未命名");
+    detailBody.textContent = "";
+    var form = document.createElement("div");
+    form.className = "detail-edit";
+    form.id = "detailEditForm";
+
+    var hint = document.createElement("p");
+    hint.className = "edit-hint";
+    hint.textContent = "正在修改已保存的记录，保存后会更新这一条，不会新增记录。YAML 原样保存。";
+    form.appendChild(hint);
+
+    var nameLabel = document.createElement("label");
+    nameLabel.setAttribute("for", "editName");
+    nameLabel.textContent = "Name（名称）";
+    var nameEl = document.createElement("input");
+    nameEl.type = "text";
+    nameEl.id = "editName";
+    nameEl.value = r.name || "";
+    form.appendChild(nameLabel);
+    form.appendChild(nameEl);
+
+    var yamlLabel = document.createElement("label");
+    yamlLabel.setAttribute("for", "editYaml");
+    yamlLabel.textContent = "YAML（原样保存）";
+    var yamlEl = document.createElement("textarea");
+    yamlEl.id = "editYaml";
+    yamlEl.spellcheck = false;
+    yamlEl.value = r.yaml || "";
+    form.appendChild(yamlLabel);
+    form.appendChild(yamlEl);
+
+    var noteLabel = document.createElement("label");
+    noteLabel.setAttribute("for", "editNote");
+    noteLabel.textContent = "Note（备注，可选，可多行）";
+    var noteEl = document.createElement("textarea");
+    noteEl.id = "editNote";
+    noteEl.value = r.note || "";
+    form.appendChild(noteLabel);
+    form.appendChild(noteEl);
+
+    var imgLabel = document.createElement("label");
+    imgLabel.textContent = "IMG（截图，可选）";
+    var prev = document.createElement("div");
+    prev.className = "preview";
+    prev.id = "editImg";
+    renderEditImg(prev);
+    form.appendChild(imgLabel);
+    form.appendChild(prev);
+    prev.addEventListener("dragover", function (e) { e.preventDefault(); prev.classList.add("dragover"); });
+    prev.addEventListener("dragleave", function () { prev.classList.remove("dragover"); });
+    prev.addEventListener("drop", function (e) {
+      e.preventDefault();
+      prev.classList.remove("dragover");
+      var file = imageFromClipboardData(e.dataTransfer);
+      if (file) setEditImageFromBlob(file); else setEditImgStatus("拖入的不是图片。");
+    });
+    var imgActions = document.createElement("div");
+    imgActions.className = "img-actions";
+    var pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "secondary";
+    pick.id = "editPickImg";
+    pick.textContent = "选择图片";
+    pick.addEventListener("click", function () { $("editImgFile").click(); });
+    var paste = document.createElement("button");
+    paste.type = "button";
+    paste.className = "secondary";
+    paste.textContent = "从剪贴板粘贴";
+    paste.addEventListener("click", pasteEditImage);
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.id = "editRemoveImg";
+    remove.textContent = "移除截图";
+    remove.addEventListener("click", function () {
+      editImg = "";
+      refreshEditImg();
+      setEditImgStatus("已移除截图，点击「保存修改」后生效。");
+    });
+    var imgStatus = document.createElement("span");
+    imgStatus.id = "editImgStatus";
+    imgStatus.className = "img-info";
+    imgActions.appendChild(pick);
+    imgActions.appendChild(paste);
+    imgActions.appendChild(remove);
+    imgActions.appendChild(imgStatus);
+    form.appendChild(imgActions);
+
+    var actions = document.createElement("div");
+    actions.className = "edit-actions";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.id = "editSaveBtn";
+    save.textContent = "保存修改";
+    save.addEventListener("click", saveEdit);
+    var cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "secondary";
+    cancel.id = "editCancelBtn";
+    cancel.textContent = "取消";
+    cancel.addEventListener("click", cancelEdit);
+    var st = document.createElement("span");
+    st.id = "editStatus";
+    st.className = "status";
+    actions.appendChild(save);
+    actions.appendChild(cancel);
+    actions.appendChild(st);
+    form.appendChild(actions);
+
+    detailBody.appendChild(form);
+    detail.hidden = false;
+    detail.classList.add("open");
+    nameEl.focus();
+  }
+
+  function setEditStatus(text, kind) {
+    var el = $("editStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function saveEdit() {
+    var r = detailRecord();
+    if (!r) { setEditStatus("找不到这条记录，可能已被删除。", "err"); return; }
+    var name = $("editName").value.trim();
+    var yaml = $("editYaml").value; // 原样保存，不做任何处理
+    var note = $("editNote").value;
+    if (!name && !yaml.trim()) {
+      setEditStatus("请至少填写 Name 或 YAML。", "err");
+      return;
+    }
+    var next = {};
+    Object.keys(r).forEach(function (k) { next[k] = r[k]; });
+    next.id = r.id;
+    next.name = name;
+    next.yaml = yaml;
+    next.note = note;
+    next.img = editImg || "";
+    next.updatedAt = new Date().toISOString();
+    dbPut(next).then(function () {
+      return reloadRecords();
+    }).then(function () {
+      var fresh = detailRecord() || next;
+      openDetail(fresh);
+      setDetailImgStatus("已保存修改。");
+      setStatus("已保存修改。", "ok");
+    }).catch(function (e) {
+      setEditStatus("保存失败：" + (e && e.name === "QuotaExceededError" ? "浏览器存储空间不足。" : "浏览器本地存储可能被禁用。"), "err");
+    });
+  }
+
+  function cancelEdit() {
+    var r = detailRecord();
+    detailEditing = false;
+    editImg = "";
+    if (r) openDetail(r); else closeDetail();
+  }
+
   function closeDetail() {
+    detailEditing = false;
+    editImg = "";
     detail.classList.remove("open");
     detail.hidden = true;
     currentDetailId = null;
@@ -1084,8 +1352,20 @@
     ev.target.value = "";
     if (file) setDetailImageFromBlob(file);
   });
+  $("editImgFile").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (file && detailEditing) setEditImageFromBlob(file);
+  });
+  detailEditBtn.addEventListener("click", function () {
+    var r = detailRecord();
+    if (r) openEdit(r);
+  });
   $("detailClose").addEventListener("click", closeDetail);
-  detail.addEventListener("click", function (e) { if (e.target === detail) closeDetail(); });
+  detail.addEventListener("click", function (e) {
+    if (e.target !== detail) return;
+    if (detailEditing) cancelEdit(); else closeDetail();
+  });
   detailDelete.addEventListener("click", function () {
     var r = records.filter(function (x) { return x.id === currentDetailId; })[0];
     if (r) deleteRecord(r, closeDetail);
@@ -1094,6 +1374,7 @@
   document.addEventListener("keydown", function (e) {
     if (e.key !== "Escape") return;
     if (lightbox.classList.contains("open")) { lightbox.classList.remove("open"); return; }
+    if (detailEditing) { cancelEdit(); return; }
     closeDetail();
   });
 
