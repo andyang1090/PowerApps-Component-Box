@@ -418,34 +418,36 @@
       display: flex;
       flex-direction: column;
     }
-    header { flex: 0 0 auto; }
+    header {
+      flex: 0 0 auto;
+      padding-left: 48px;
+      padding-right: 48px;
+    }
     .header-inner { max-width: none; }
     main {
       flex: 1 1 auto;
       min-height: 0;
       max-width: none;
       width: 100%;
-      display: flex;
-      flex-direction: row;
+      display: grid;
+      grid-template-columns: minmax(0, 1.618fr) minmax(0, 1fr);
       align-items: stretch;
       gap: 16px;
-      padding: 16px 20px;
+      padding: 16px 48px;
       overflow: hidden;
     }
     main > .panel {
       margin-bottom: 0;
       min-height: 0;
+      min-width: 0;
     }
     .composer {
       order: 1;
-      flex: 0 0 380px;
-      width: 380px;
+      width: auto;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-    }
-    @media (max-width: 1500px) {
-      .composer { flex-basis: 320px; width: 320px; }
     }
     .composer .row {
       flex: 1 1 auto;
@@ -484,7 +486,6 @@
     .composer .actions { flex: 0 0 auto; }
     .library {
       order: 0;
-      flex: 1 1 auto;
       min-width: 0;
       display: flex;
       flex-direction: column;
