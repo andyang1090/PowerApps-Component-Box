@@ -455,6 +455,7 @@
   </section>
 </main>
 
+<input id="detailImgFile" type="file" accept="image/*" hidden>
 <div class="detail" id="detail" hidden>
   <div class="detail-card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
     <div class="detail-head">
@@ -695,7 +696,8 @@
     var file = imageFromClipboardData(e.clipboardData);
     if (!file) return;
     e.preventDefault();
-    setImageFromBlob(file);
+    if (detail.classList.contains("open") && currentDetailId) setDetailImageFromBlob(file);
+    else setImageFromBlob(file);
   });
 
   ["dragenter", "dragover"].forEach(function (ev) {
@@ -908,6 +910,64 @@
 
   searchEl.addEventListener("input", renderList);
 
+
+  function detailRecord() {
+    return records.filter(function (x) { return x.id === currentDetailId; })[0] || null;
+  }
+
+  function setDetailImgStatus(text) {
+    var el = $("detailImgStatus");
+    if (el) el.textContent = text || "";
+  }
+
+  function saveDetailImage(dataUrl) {
+    var r = detailRecord();
+    if (!r) return;
+    var next = {};
+    Object.keys(r).forEach(function (k) { next[k] = r[k]; });
+    next.img = dataUrl || "";
+    dbPut(next).then(function () {
+      return reloadRecords();
+    }).then(function () {
+      var fresh = detailRecord();
+      if (fresh) openDetail(fresh);
+      setDetailImgStatus(dataUrl ? "已更新截图。" : "已移除截图。");
+    }).catch(function (e) {
+      setDetailImgStatus(e && e.name === "QuotaExceededError" ? "浏览器存储空间不足。" : "截图保存失败。");
+    });
+  }
+
+  function setDetailImageFromBlob(blob) {
+    if (!blob || !/^image\//.test(blob.type || "")) {
+      setDetailImgStatus("这不是图片文件。");
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () { saveDetailImage(String(reader.result || "")); };
+    reader.onerror = function () { setDetailImgStatus("读取图片失败。"); };
+    reader.readAsDataURL(blob);
+  }
+
+  function pasteDetailImage() {
+    if (navigator.clipboard && navigator.clipboard.read) {
+      navigator.clipboard.read().then(function (items) {
+        for (var i = 0; i < items.length; i++) {
+          var types = items[i].types || [];
+          for (var k = 0; k < types.length; k++) {
+            if (/^image\//.test(types[k])) {
+              return items[i].getType(types[k]).then(function (blob) { setDetailImageFromBlob(blob); });
+            }
+          }
+        }
+        setDetailImgStatus("剪贴板里没有图片。可以先截图，再按 Ctrl+V。");
+      }).catch(function () {
+        setDetailImgStatus("无法直接读取剪贴板，请先截图，然后按 Ctrl+V 粘贴。");
+      });
+    } else {
+      setDetailImgStatus("请先截图，然后按 Ctrl+V 粘贴。");
+    }
+  }
+
   /* ---------- detail ---------- */
   function block(label, contentEl, copyValue, copyLabel) {
     var box = document.createElement("div");
@@ -957,6 +1017,40 @@
     }
     detailBody.appendChild(imgLabel);
     detailBody.appendChild(prev);
+    prev.addEventListener("dragover", function (e) { e.preventDefault(); prev.classList.add("dragover"); });
+    prev.addEventListener("dragleave", function () { prev.classList.remove("dragover"); });
+    prev.addEventListener("drop", function (e) {
+      e.preventDefault();
+      prev.classList.remove("dragover");
+      var file = imageFromClipboardData(e.dataTransfer);
+      if (file) setDetailImageFromBlob(file);
+    });
+    var imgActions = document.createElement("div");
+    imgActions.className = "img-actions";
+    imgActions.style.marginBottom = "8px";
+    var pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "secondary";
+    pick.textContent = "选择图片";
+    pick.addEventListener("click", function () { $("detailImgFile").click(); });
+    var paste = document.createElement("button");
+    paste.type = "button";
+    paste.className = "secondary";
+    paste.textContent = "从剪贴板粘贴";
+    paste.addEventListener("click", pasteDetailImage);
+    var remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.textContent = "移除截图";
+    remove.addEventListener("click", function () { saveDetailImage(""); });
+    var imgStatus = document.createElement("span");
+    imgStatus.id = "detailImgStatus";
+    imgStatus.className = "img-info";
+    imgActions.appendChild(pick);
+    imgActions.appendChild(paste);
+    imgActions.appendChild(remove);
+    imgActions.appendChild(imgStatus);
+    detailBody.appendChild(imgActions);
 
     var meta = document.createElement("div");
     meta.className = "time";
@@ -985,6 +1079,11 @@
     currentDetailId = null;
   }
 
+  $("detailImgFile").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (file) setDetailImageFromBlob(file);
+  });
   $("detailClose").addEventListener("click", closeDetail);
   detail.addEventListener("click", function (e) { if (e.target === detail) closeDetail(); });
   detailDelete.addEventListener("click", function () {
